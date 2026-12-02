@@ -278,7 +278,7 @@ def _prepare_gif_frames(
         return (
             [
                 image.convert("RGB").quantize(
-                    colors=256,
+                    colors=128,
                     method=Image.Quantize.MEDIANCUT,
                     dither=Image.Dither.NONE,
                 )
@@ -292,7 +292,7 @@ def _prepare_gif_frames(
         rgba = image.convert("RGBA")
         mask = rgba.getchannel("A").point(lambda alpha: 255 if alpha < 96 else 0)
         frame = rgba.convert("RGB").quantize(
-            colors=256,
+            colors=96,
             method=Image.Quantize.MEDIANCUT,
             dither=Image.Dither.NONE,
         )
