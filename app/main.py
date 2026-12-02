@@ -182,8 +182,6 @@ def _mint(values: dict[str, str]) -> tuple[str, str, str]:
         settings.secret, settings.public_base_url, params, kind
     )
     countdown = compute(render_request.end)
-    if kind != "png":
-        return image_url, "", countdown.end_local
     alt = f"{values.get('title') or 'Sale'} ends {countdown.end_local}"
     snippet = (
         '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" '

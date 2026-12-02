@@ -126,7 +126,7 @@
         <div class="tpls" id="tpls">
           {% for t in templates %}
           <button type="button" class="tpl{{ ' sel' if t.name == values.tpl else '' }}" data-tpl="{{ t.name }}">
-            <img src="thumb/{{ t.name }}.png" alt="{{ t.label }}" loading="lazy">
+            <img src="thumb/{{ t.name }}.png?v=2" alt="{{ t.label }}" loading="lazy">
             <span>{{ t.label }}</span>
           </button>
           {% endfor %}
