@@ -237,7 +237,7 @@ class Renderer:
             *[
                 self._render_html_png(
                     request, now + timedelta(seconds=index * request.step),
-                    scale="css", settle=False,
+                    scale="device", settle=False,
                 )
                 for index in range(request.frames)
             ]
