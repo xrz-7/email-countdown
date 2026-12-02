@@ -157,7 +157,11 @@ class Renderer:
         return template.render(**self._template_context(request, now))
 
     async def _render_html_png(
-        self, request: RenderRequest, now: datetime, scale: str = "device"
+        self,
+        request: RenderRequest,
+        now: datetime,
+        scale: str = "device",
+        settle: bool = True,
     ) -> bytes:
         if self._context is None:
             raise RuntimeError("renderer is not started")
@@ -170,10 +174,11 @@ class Renderer:
                     {"width": request.width, "height": request.height}
                 )
                 await page.set_content(html, wait_until="load")
-                try:
-                    await page.wait_for_load_state("networkidle", timeout=4_000)
-                except Exception:
-                    pass
+                if settle:
+                    try:
+                        await page.wait_for_load_state("networkidle", timeout=4_000)
+                    except Exception:
+                        pass
                 await page.evaluate("async () => { await document.fonts.ready; return true; }")
                 return await page.screenshot(
                     type="png",
@@ -228,11 +233,18 @@ class Renderer:
         if cached is not None:
             return cached
 
-        images: list[Image.Image] = []
-        for index in range(request.frames):
-            frame_now = now + timedelta(seconds=index * request.step)
-            png = await self._render_html_png(request, frame_now, scale="css")
-            images.append(Image.open(io.BytesIO(png)).convert("RGBA"))
+        frames_png = await asyncio.gather(
+            *[
+                self._render_html_png(
+                    request, now + timedelta(seconds=index * request.step),
+                    scale="css", settle=False,
+                )
+                for index in range(request.frames)
+            ]
+        )
+        images: list[Image.Image] = [
+            Image.open(io.BytesIO(png)).convert("RGBA") for png in frames_png
+        ]
 
         transparent = self._is_transparent(request)
         frames, save_extra = _prepare_gif_frames(images, transparent)
