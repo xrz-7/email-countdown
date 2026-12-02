@@ -275,14 +275,26 @@ def _prepare_gif_frames(
     reserve palette index 255 for fully transparent pixels.
     """
     if not transparent:
-        return [image.convert("RGB") for image in images], {}
+        return (
+            [
+                image.convert("RGB").quantize(
+                    colors=256,
+                    method=Image.Quantize.MEDIANCUT,
+                    dither=Image.Dither.NONE,
+                )
+                for image in images
+            ],
+            {},
+        )
 
     frames: list[Image.Image] = []
     for image in images:
         rgba = image.convert("RGBA")
         mask = rgba.getchannel("A").point(lambda alpha: 255 if alpha < 96 else 0)
         frame = rgba.convert("RGB").quantize(
-            colors=256, method=Image.Quantize.MEDIANCUT
+            colors=256,
+            method=Image.Quantize.MEDIANCUT,
+            dither=Image.Dither.NONE,
         )
         frame.paste(255, mask=mask)
         frames.append(frame)
