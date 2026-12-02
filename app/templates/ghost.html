@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<style>
+  {{ font_face('inter-latin-400-normal.woff2', 'TimerSans', 400)|safe }}
+  {{ font_face('inter-latin-700-normal.woff2', 'TimerSans', 700)|safe }}
+  {{ font_face('inter-latin-900-normal.woff2', 'TimerSans', 900)|safe }}
+
+  :root {
+    --w: {{ width }}px;
+    --h: {{ height }}px;
+    --bg: {{ 'transparent' if (transparent or not bg) else bg }};
+    --fg: {{ fg or '#111111' }};
+    --accent: {{ accent or '#e4002b' }};
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w); height: var(--h); }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'TimerSans', 'Segoe UI', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--h) * 0.045);
+    padding: calc(var(--h) * 0.06) calc(var(--w) * 0.04);
+    overflow: hidden;
+  }
+
+  .eyebrow {
+    font-size: calc(var(--h) * 0.070);
+    font-weight: 700;
+    letter-spacing: 0.30em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .timer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: calc(var(--w) * 0.010);
+  }
+  .unit { display: flex; flex-direction: column; align-items: center; min-width: calc(var(--w) * 0.125); }
+  .num {
+    font-size: calc(var(--h) * 0.28);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    margin-top: calc(var(--h) * 0.040);
+    font-size: calc(var(--h) * 0.045);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    opacity: 0.55;
+  }
+  .sep { font-size: calc(var(--h) * 0.22); line-height: 1; opacity: 0.35; }
+
+  .foot {
+    font-size: calc(var(--h) * 0.052);
+    font-weight: 500;
+    opacity: 0.62;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .ended .timer, .ended .eyebrow { display: none; }
+  .ended-text {
+    display: none;
+    font-size: calc(var(--h) * 0.28);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+  }
+  .ended .ended-text { display: block; }
+</style>
+</head>
+<body class="{{ 'ended' if ended else '' }}">
+  <div class="eyebrow">{{ title or 'ENDS IN' }}</div>
+
+  <div class="timer">
+    <div class="unit"><div class="num">{{ dd }}</div><div class="label">DAYS</div></div>
+    <div class="sep">:</div>
+    <div class="unit"><div class="num">{{ hh }}</div><div class="label">HRS</div></div>
+    <div class="sep">:</div>
+    <div class="unit"><div class="num">{{ mm }}</div><div class="label">MIN</div></div>
+    <div class="sep">:</div>
+    <div class="unit"><div class="num">{{ ss }}</div><div class="label">SEC</div></div>
+    <div class="ended-text">ENDED</div>
+  </div>
+
+  <div class="foot">{{ foot or ('Offer ends ' ~ end_local) }}</div>
+</body>
+</html>

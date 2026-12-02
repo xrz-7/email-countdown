@@ -234,7 +234,7 @@ class Renderer:
             append_images=frames[1:],
             duration=request.step * 1000,
             loop=0,
-            disposal=2,
+            disposal=2 if request.transparent else 1,
             optimize=not request.transparent,
             **save_extra,
         )

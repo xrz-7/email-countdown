@@ -7,8 +7,16 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
+from urllib.parse import quote
+
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .errors import BadRequest
@@ -108,7 +116,7 @@ def _form_values(query: dict[str, str]) -> dict[str, str]:
     values = {
         "key": query.get("key", ""),
         "tpl": query.get("tpl") or settings.default_template,
-        "e": query.get("e") or _default_end(),
+        "e": _normalize_end(query.get("e") or _default_end()),
         "w": query.get("w") or "600",
         "h": query.get("h") or "220",
         "bg": query.get("bg", ""),
@@ -138,53 +146,141 @@ def _params_from_values(values: dict[str, str]) -> dict[str, str]:
     return params
 
 
+TEMPLATE_LABELS = {
+    "bfcm": "黑五 · 大字",
+    "minimal": "极简 · 一行",
+    "tiles": "卡片 · 四格",
+    "stripe": "色块 · 横幅",
+    "ghost": "透明 · 无底",
+}
+
+
+def _normalize_end(raw: str) -> str:
+    """Accept `2026-12-01T15:00` from the datetime picker and pin the offset."""
+    text = (raw or "").strip()
+    if not text or text.endswith(("Z", "z")):
+        return text
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return text
+    if parsed.tzinfo is not None:
+        return text
+    offset = timedelta(hours=settings.default_utc_offset_hours)
+    return parsed.replace(tzinfo=timezone(offset)).isoformat()
+
+
+def _mint(values: dict[str, str]) -> tuple[str, str, str]:
+    """Build the signed image URL plus the Klaviyo-ready HTML snippet."""
+    kind = "gif" if values.get("kind") == "gif" else "png"
+    params = _params_from_values(values)
+    params["cb"] = str(int(time.time()))
+    render_request = parse_render_request(
+        params, settings, set(renderer.list_templates())
+    )
+    image_url = build_url_with_secret(
+        settings.secret, settings.public_base_url, params, kind
+    )
+    countdown = compute(render_request.end)
+    if kind != "png":
+        return image_url, "", countdown.end_local
+    alt = f"{values.get('title') or 'Sale'} ends {countdown.end_local}"
+    snippet = (
+        '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" '
+        'style="background-color:transparent;">'
+        '<tr><td align="center" style="text-align:center;background-color:transparent;">'
+        '<a href="https://maxmake.com/" style="text-decoration:none;border:0;">'
+        f'<img src="{html.escape(image_url, quote=True)}" '
+        f'width="{render_request.width}" border="0" '
+        f'alt="{html.escape(alt, quote=True)}" '
+        'style="display:block;margin:0 auto;max-width:100%;height:auto;border:0;">'
+        '</a>'
+        '</td></tr></table>'
+    )
+    return image_url, snippet, countdown.end_local
+
+
+def _preview_key_ok(query: dict[str, str]) -> bool:
+    return not settings.preview_key or query.get("key") == settings.preview_key
+
+
 @app.get("/preview", response_class=HTMLResponse)
 async def preview(request: Request) -> HTMLResponse:
     query = dict(request.query_params)
-    if settings.preview_key and query.get("key") != settings.preview_key:
+    if not _preview_key_ok(query):
         return HTMLResponse("<h1>403</h1><p>Invalid preview key.</p>", status_code=403)
 
     values = _form_values(query)
-    templates = renderer.list_templates()
+    templates = [
+        {"name": name, "label": TEMPLATE_LABELS.get(name, name)}
+        for name in renderer.list_templates()
+    ]
     image_url = ""
     snippet = ""
     error = ""
     end_local = ""
-    kind = "gif" if values["kind"] == "gif" else "png"
-
     if "e" in query:
         try:
-            params = _params_from_values(values)
-            params["cb"] = str(int(time.time()))
-            render_request = parse_render_request(params, settings, set(templates))
-            image_url = build_url_with_secret(
-                settings.secret, settings.public_base_url, params, kind
-            )
-            countdown = compute(render_request.end)
-            end_local = countdown.end_local
-            if kind == "png":
-                alt = f"{values['title'] or 'Sale'} ends {countdown.end_local}"
-                snippet = (
-                    f'<a href="https://maxmake.com/">'
-                    f'<img src="{html.escape(image_url, quote=True)}" '
-                    f'width="{render_request.width}" height="{render_request.height}" '
-                    f'alt="{html.escape(alt, quote=True)}" '
-                    f'style="display:block;border:0;max-width:100%;height:auto;"></a>'
-                )
+            image_url, snippet, end_local = _mint(values)
         except BadRequest as exc:
             error = str(exc)
 
-    page = ui.get_template("preview.html").render(
+    page = ui.get_template("studio.html").render(
         values=values,
         templates=templates,
         image_url=image_url,
         snippet=snippet,
         error=error,
         end_local=end_local,
-        kind=kind,
+        kind="gif" if values["kind"] == "gif" else "png",
         public_base=settings.public_base_url,
     )
     return HTMLResponse(page)
+
+
+@app.get("/api/mint")
+async def api_mint(request: Request) -> JSONResponse:
+    query = dict(request.query_params)
+    if not _preview_key_ok(query):
+        return JSONResponse({"error": "invalid preview key"}, status_code=403)
+    try:
+        image_url, snippet, end_local = _mint(_form_values(query))
+    except BadRequest as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse(
+        {"image_url": image_url, "snippet": snippet, "end_local": end_local}
+    )
+
+
+THUMB_END = datetime(2030, 1, 1, 0, 0, 0, tzinfo=timezone(timedelta(hours=8)))
+THUMB_NOW = THUMB_END - timedelta(days=3, hours=12, minutes=5, seconds=40)
+
+
+@app.get("/thumb/{name}.png")
+async def thumb(name: str) -> Response:
+    available = renderer.list_templates()
+    if name not in available:
+        return PlainTextResponse("Not found", status_code=404)
+    render_request = parse_render_request(
+        {"tpl": name, "e": THUMB_END.isoformat(), "w": "600", "h": "220"},
+        settings,
+        set(available),
+    )
+    body = await renderer.render_png(render_request, THUMB_NOW)
+    return Response(
+        content=body,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "public, max-age=600, s-maxage=600",
+            "X-Robots-Tag": "noindex, nofollow",
+        },
+    )
+
+
+@app.get("/studio")
+async def studio() -> Response:
+    suffix = f"?key={quote(settings.preview_key)}" if settings.preview_key else ""
+    return RedirectResponse(url=f"preview{suffix}", status_code=302)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -196,7 +292,8 @@ async def index() -> HTMLResponse:
         "<body style='font:16px system-ui;padding:40px;max-width:720px;margin:auto'>"
         "<h1>Email Countdown</h1>"
         "<p>Self-hosted dynamic countdown images for email.</p>"
-        f"<p><a href='/preview{suffix}'>Open the preview builder</a></p>"
-        "<p>Health check: <a href='/healthz'>/healthz</a></p>"
+        "<p><a href='studio'>Open the countdown studio</a> "
+        f"(direct link: <a href='preview{suffix}'>preview</a>)</p>"
+        "<p>Health check: <a href='healthz'>/healthz</a></p>"
         "</body>"
     )
