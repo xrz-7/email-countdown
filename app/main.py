@@ -135,7 +135,7 @@ def _form_values(query: dict[str, str]) -> dict[str, str]:
         "lang": query.get("lang") or "en",
         "tr": query.get("tr", ""),
         "kind": query.get("kind") or "png",
-        "frames": query.get("frames") or "12",
+        "frames": query.get("frames") or "8",
         "step": query.get("step") or "1",
     }
     return values
