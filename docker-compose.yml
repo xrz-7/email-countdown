@@ -1,0 +1,11 @@
+services:
+  countdown:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    shm_size: "1gb"
+    security_opt:
+      - no-new-privileges:true

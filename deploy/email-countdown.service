@@ -1,0 +1,26 @@
+[Unit]
+Description=Email countdown image service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=countdown
+Group=countdown
+WorkingDirectory=/opt/email-countdown
+EnvironmentFile=/etc/email-countdown.env
+ExecStart=/opt/email-countdown/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8010 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/email-countdown
+LimitNOFILE=65535
+MemoryMax=3G
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

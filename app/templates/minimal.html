@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<style>
+  {{ font_face('inter-latin-400-normal.woff2', 'TimerSans', 400)|safe }}
+  {{ font_face('inter-latin-700-normal.woff2', 'TimerSans', 700)|safe }}
+  {{ font_face('inter-latin-900-normal.woff2', 'TimerSans', 900)|safe }}
+
+  :root {
+    --w: {{ width }}px;
+    --h: {{ height }}px;
+    --bg: {{ 'transparent' if transparent else (bg or '#ffffff') }};
+    --fg: {{ fg or '#111111' }};
+    --accent: {{ accent or '#e4002b' }};
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w); height: var(--h); }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'TimerSans', 'Segoe UI', Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--h) * 0.10);
+    padding: calc(var(--h) * 0.10) calc(var(--w) * 0.05);
+    overflow: hidden;
+  }
+
+  .label {
+    font-size: calc(var(--h) * 0.17);
+    font-weight: 700;
+    letter-spacing: 0.20em;
+    text-transform: uppercase;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .value {
+    font-size: calc(var(--h) * 0.34);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .value .small { font-size: 0.55em; font-weight: 700; opacity: 0.55; }
+  .ended .value, .ended .label { display: none; }
+  .ended-text {
+    display: none;
+    font-size: calc(var(--h) * 0.28);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+  }
+  .ended .ended-text { display: block; }
+</style>
+</head>
+<body class="{{ 'ended' if ended else '' }}">
+  <div class="label">{{ title or 'Ends in' }}</div>
+  <div class="value">{{ dd }}<span class="small">d</span> {{ hh }}<span class="small">h</span> {{ mm }}<span class="small">m</span> {{ ss }}<span class="small">s</span></div>
+  <div class="ended-text">ENDED</div>
+</body>
+</html>
