@@ -55,6 +55,7 @@ class Settings:
     allowed_image_hosts: tuple[str, ...] = ()
     default_utc_offset_hours: int = 8
     edge_cache_seconds: int = 0
+    gif_edge_cache_seconds: int = 300
     chromium_executable: str = ""
 
 
@@ -88,5 +89,6 @@ def load_settings() -> Settings:
         allowed_image_hosts=hosts,
         default_utc_offset_hours=_env_int("DEFAULT_UTC_OFFSET", 8, -12, 14),
         edge_cache_seconds=_env_int("EDGE_CACHE_SECONDS", 0, 0, 3600),
+        gif_edge_cache_seconds=_env_int("GIF_EDGE_CACHE_SECONDS", 300, 0, 86400),
         chromium_executable=os.environ.get("CHROMIUM_EXECUTABLE", "").strip(),
     )

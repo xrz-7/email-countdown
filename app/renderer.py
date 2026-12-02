@@ -156,7 +156,9 @@ class Renderer:
             raise BadRequest(f"unknown template: {request.template}") from exc
         return template.render(**self._template_context(request, now))
 
-    async def _render_html_png(self, request: RenderRequest, now: datetime) -> bytes:
+    async def _render_html_png(
+        self, request: RenderRequest, now: datetime, scale: str = "device"
+    ) -> bytes:
         if self._context is None:
             raise RuntimeError("renderer is not started")
         html = self._render_html(request, now)
@@ -174,7 +176,9 @@ class Renderer:
                     pass
                 await page.evaluate("async () => { await document.fonts.ready; return true; }")
                 return await page.screenshot(
-                    type="png", omit_background=self._is_transparent(request)
+                    type="png",
+                    omit_background=self._is_transparent(request),
+                    scale="css" if scale == "css" else "device",
                 )
             finally:
                 await page.close()
@@ -227,7 +231,7 @@ class Renderer:
         images: list[Image.Image] = []
         for index in range(request.frames):
             frame_now = now + timedelta(seconds=index * request.step)
-            png = await self._render_html_png(request, frame_now)
+            png = await self._render_html_png(request, frame_now, scale="css")
             images.append(Image.open(io.BytesIO(png)).convert("RGBA"))
 
         transparent = self._is_transparent(request)

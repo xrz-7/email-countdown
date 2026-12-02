@@ -35,11 +35,15 @@ ui = Environment(
     lstrip_blocks=True,
 )
 
-def _image_headers() -> dict[str, str]:
-    if settings.edge_cache_seconds > 0:
+def _image_headers(kind: str = "png") -> dict[str, str]:
+    if kind == "gif":
+        seconds = settings.gif_edge_cache_seconds
+    else:
+        seconds = settings.edge_cache_seconds
+    if seconds > 0:
         cache = (
-            f"public, max-age={settings.edge_cache_seconds}, "
-            f"s-maxage={settings.edge_cache_seconds}"
+            f"public, max-age={seconds}, "
+            f"s-maxage={seconds}"
         )
         headers = {"Cache-Control": cache}
     else:
@@ -86,7 +90,9 @@ async def _serve(signature: str, request: Request, kind: str) -> Response:
             media_type = "image/png"
     except BadRequest as exc:
         return PlainTextResponse(str(exc), status_code=400)
-    return Response(content=body, media_type=media_type, headers=_image_headers())
+    return Response(
+        content=body, media_type=media_type, headers=_image_headers(kind)
+    )
 
 
 @app.get("/t/{signature}.png")
