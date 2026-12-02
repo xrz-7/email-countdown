@@ -233,7 +233,7 @@ async def preview(request: Request) -> HTMLResponse:
         kind="gif" if values["kind"] == "gif" else "png",
         public_base=settings.public_base_url,
     )
-    return HTMLResponse(page)
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/mint")
@@ -246,7 +246,8 @@ async def api_mint(request: Request) -> JSONResponse:
     except BadRequest as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     return JSONResponse(
-        {"image_url": image_url, "snippet": snippet, "end_local": end_local}
+        {"image_url": image_url, "snippet": snippet, "end_local": end_local},
+        headers={"Cache-Control": "no-store"},
     )
 
 
