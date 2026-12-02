@@ -29,9 +29,9 @@
     overflow: hidden;
   }
 
-  .left { display: flex; flex-direction: column; gap: calc(var(--h) * 0.035); max-width: 46%; }
+  .left { display: flex; flex-direction: column; gap: calc(var(--h) * 0.035); min-width: 0; flex: 1 1 auto; }
   .eyebrow {
-    font-size: calc(var(--h) * 0.085);
+    font-size: calc(var(--h) * 0.072);
     font-weight: 900;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -47,7 +47,7 @@
     text-overflow: ellipsis;
   }
 
-  .units { display: flex; align-items: flex-start; gap: calc(var(--w) * 0.016); }
+  .units { display: flex; align-items: flex-start; gap: calc(var(--w) * 0.016); flex: 0 0 auto; }
   .unit { display: flex; flex-direction: column; align-items: center; min-width: calc(var(--w) * 0.115); }
   .num {
     font-size: calc(var(--h) * 0.30);

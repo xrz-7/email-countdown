@@ -293,6 +293,7 @@
   const kind = document.getElementById('kind');
   const frames = document.getElementById('frames');
   const step = document.getElementById('step');
+  if (!location.search.includes('kind')) kind.value = 'gif';
   const shot = document.getElementById('shot');
   const ph = document.getElementById('ph');
   const errBox = document.getElementById('err');

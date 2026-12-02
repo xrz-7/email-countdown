@@ -106,8 +106,8 @@ async def healthz() -> JSONResponse:
 
 def _default_end() -> str:
     tz = timezone(timedelta(hours=settings.default_utc_offset_hours))
-    end = (datetime.now(tz) + timedelta(days=1)).replace(
-        minute=0, second=0, microsecond=0
+    end = (datetime.now(tz) + timedelta(days=3)).replace(
+        hour=23, minute=59, second=0, microsecond=0
     )
     return end.isoformat()
 

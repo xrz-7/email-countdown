@@ -22,34 +22,37 @@
     color: var(--fg);
     font-family: 'TimerSans', 'Segoe UI', Arial, sans-serif;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: calc(var(--h) * 0.10);
-    padding: calc(var(--h) * 0.10) calc(var(--w) * 0.05);
+    gap: calc(var(--h) * 0.06);
+    padding: calc(var(--h) * 0.08) calc(var(--w) * 0.04);
     overflow: hidden;
   }
 
   .label {
-    font-size: calc(var(--h) * 0.17);
+    font-size: calc(var(--h) * 0.062);
     font-weight: 700;
-    letter-spacing: 0.20em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--accent);
     white-space: nowrap;
   }
   .value {
-    font-size: calc(var(--h) * 0.34);
+    font-size: calc(var(--h) * 0.24);
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .value .small { font-size: 0.55em; font-weight: 700; opacity: 0.55; }
+  .value .small { font-size: 0.52em; font-weight: 700; opacity: 0.55; margin-left: 0.06em; }
+  .value .gap { opacity: 0.4; margin: 0 0.12em; }
+
   .ended .value, .ended .label { display: none; }
   .ended-text {
     display: none;
-    font-size: calc(var(--h) * 0.28);
+    font-size: calc(var(--h) * 0.26);
     font-weight: 900;
     letter-spacing: 0.08em;
   }
@@ -58,7 +61,7 @@
 </head>
 <body class="{{ 'ended' if ended else '' }}">
   <div class="label">{{ title or 'Ends in' }}</div>
-  <div class="value">{{ dd }}<span class="small">d</span> {{ hh }}<span class="small">h</span> {{ mm }}<span class="small">m</span> {{ ss }}<span class="small">s</span></div>
+  <div class="value">{{ dd }}<span class="small">d</span><span class="gap">·</span>{{ hh }}<span class="small">h</span><span class="gap">·</span>{{ mm }}<span class="small">m</span><span class="gap">·</span>{{ ss }}<span class="small">s</span></div>
   <div class="ended-text">ENDED</div>
 </body>
 </html>
