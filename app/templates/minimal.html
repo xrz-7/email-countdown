@@ -46,8 +46,8 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .value .small { font-size: 0.52em; font-weight: 700; opacity: 0.55; margin-left: 0.06em; }
-  .value .gap { opacity: 0.4; margin: 0 0.12em; }
+  .value .small { font-size: 0.52em; font-weight: 700; opacity: {{ 1 if transparent else 0.55 }}; margin-left: 0.06em; }
+  .value .gap { opacity: {{ 1 if transparent else 0.4 }}; margin: 0 0.12em; }
 
   .ended .value, .ended .label { display: none; }
   .ended-text {

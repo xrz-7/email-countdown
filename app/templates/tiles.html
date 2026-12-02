@@ -67,14 +67,14 @@
     font-size: calc(var(--h) * 0.044);
     font-weight: 700;
     letter-spacing: 0.16em;
-    opacity: 0.55;
+    opacity: {{ 1 if transparent else 0.55 }};
   }
 
   .foot {
     text-align: center;
     font-size: calc(var(--h) * 0.055);
-    font-weight: 500;
-    opacity: 0.68;
+    font-weight: 600;
+    opacity: {{ 1 if transparent else 0.68 }};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
