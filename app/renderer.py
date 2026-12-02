@@ -114,6 +114,11 @@ class Renderer:
             f"font-weight:{weight};font-style:normal;font-display:block;}}"
         )
 
+    @staticmethod
+    def _is_transparent(request: RenderRequest) -> bool:
+        """The ghost template is transparent by design, without needing tr=1."""
+        return request.transparent or request.template == "ghost"
+
     def _template_context(self, request: RenderRequest, now: datetime) -> dict[str, Any]:
         countdown = compute(request.end, now)
         return {
@@ -141,7 +146,7 @@ class Renderer:
             "lang": request.lang,
             "width": request.width,
             "height": request.height,
-            "transparent": request.transparent,
+            "transparent": self._is_transparent(request),
         }
 
     def _render_html(self, request: RenderRequest, now: datetime) -> str:
@@ -169,7 +174,7 @@ class Renderer:
                     pass
                 await page.evaluate("async () => { await document.fonts.ready; return true; }")
                 return await page.screenshot(
-                    type="png", omit_background=request.transparent
+                    type="png", omit_background=self._is_transparent(request)
                 )
             finally:
                 await page.close()
@@ -225,7 +230,8 @@ class Renderer:
             png = await self._render_html_png(request, frame_now)
             images.append(Image.open(io.BytesIO(png)).convert("RGBA"))
 
-        frames, save_extra = _prepare_gif_frames(images, request.transparent)
+        transparent = self._is_transparent(request)
+        frames, save_extra = _prepare_gif_frames(images, transparent)
         buffer = io.BytesIO()
         frames[0].save(
             buffer,
@@ -234,8 +240,8 @@ class Renderer:
             append_images=frames[1:],
             duration=request.step * 1000,
             loop=0,
-            disposal=2 if request.transparent else 1,
-            optimize=not request.transparent,
+            disposal=2 if transparent else 1,
+            optimize=not transparent,
             **save_extra,
         )
         body = buffer.getvalue()
